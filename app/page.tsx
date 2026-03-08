@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Loader2, Smartphone, ExternalLink, RefreshCcw } from "lucide-react";
+import { Sparkles, Loader2, Smartphone, ExternalLink, RefreshCcw, Download } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
@@ -171,6 +171,13 @@ export default function Home() {
                   <button onClick={() => setAppUrl(null)} className="px-4 py-2 rounded-xl border border-white/10 text-white/70 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium">
                     <RefreshCcw className="w-4 h-4" /> Reset
                   </button>
+                  <a
+                    href={appUrl}
+                    download="micro-app.html"
+                    className="px-4 py-2 rounded-xl border border-purple-500/30 text-purple-300 hover:bg-purple-500/10 hover:text-purple-200 transition-colors flex items-center gap-2 text-sm font-medium"
+                  >
+                    <Download className="w-4 h-4" /> Code
+                  </a>
                   <a
                     href={appUrl}
                     target="_blank"

@@ -4,20 +4,44 @@ import { useState } from "react";
 import { Sparkles, Loader2, Smartphone, ExternalLink, RefreshCcw, Download } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
+/**
+ * Main Landing Page Component for the Micro-App Factory.
+ * 
+ * This component renders the UI where users describe their desired app.
+ * It manages the state for taking the user's prompt, triggering the API route, 
+ * handling errors, and eventually displaying the finished generated Progressive Web App in an iframe.
+ * 
+ * @returns React Element (The main UI)
+ */
 export default function Home() {
+  // State to hold the description the user types into the text box
   const [prompt, setPrompt] = useState("");
+
+  // State to manage the loading animation and prevent multiple submissions
   const [isGenerating, setIsGenerating] = useState(false);
+
+  // State to store the URL of the generated app returned by the backend API
   const [appUrl, setAppUrl] = useState<string | null>(null);
+
+  // State to display any errors (e.g., Invalid API Keys, network issues)
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Triggers the backend generation process.
+   * Sends the user's prompt to the Next.js API route (`/api/generate`), 
+   * awaits the result, and sets the URL of the newly created app iframe preview.
+   */
   const handleGenerate = async () => {
+    // 1. Validate: Prevent submission if the text box is empty
     if (!prompt.trim()) return;
 
+    // 2. Set UI State: Show loading indicators and clear any previous apps/errors
     setIsGenerating(true);
     setAppUrl(null);
     setError(null);
 
     try {
+      // 3. API Request: Call our backend /api/generate route
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -26,26 +50,40 @@ export default function Home() {
 
       const data = await response.json();
 
+      // 4. Error Handling: Check if the backend threw an error (e.g. invalid Gemini key)
       if (!response.ok) {
         throw new Error(data.error || "Failed to generate app");
       }
 
+      // 5. Success: The backend returned a URL path to the successfully generated HTML file.
       setAppUrl(data.url);
     } catch (err: any) {
+      // 6. Catch block: Display the error message in the UI so the user knows what went wrong.
       setError(err.message);
     } finally {
+      // 7. Reset the loading state regardless of success or failure
       setIsGenerating(false);
     }
   };
 
+  /**
+   * The Render Method:
+   * Uses Tailwind CSS for styling and layout.
+   * `min-h-screen`, `bg-[#050510]`, `text-[#f8f9fa]`: Dark mode theme definitions.
+   */
   return (
     <div className="min-h-screen bg-[#050510] text-[#f8f9fa] font-sans selection:bg-purple-500/30 flex flex-col items-center py-12 px-4 relative overflow-hidden">
-      {/* Background Orbs */}
+
+      {/* --- BACKGROUND DECORATIVE ORBS --- */}
+      {/* These provide the glowing ambient colored aesthetic behind the main UI */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none" />
 
+      {/* --- MAIN CONTENT CONTAINER --- */}
       <main className="max-w-4xl w-full z-10 flex flex-col items-center">
-        {/* Header */}
+
+        {/* --- HEADER SECTION --- */}
+        {/* Uses framer-motion to fade and slide in from the top on page load. */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -53,6 +91,7 @@ export default function Home() {
         >
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="p-3 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 rounded-2xl border border-white/5 shadow-[0_0_30px_rgba(168,85,247,0.15)]">
+              {/* Lucide icon added next to the title */}
               <Sparkles className="w-8 h-8 text-purple-400" />
             </div>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white block to-white/60">
@@ -64,13 +103,15 @@ export default function Home() {
           </p>
         </motion.div>
 
-        {/* Input Card */}
+        {/* --- PROMPT INPUT SECTION (THE TEXT BOX) --- */}
+        {/* The primary card interface where users drop their text prompts */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.1 }}
           className="w-full max-w-2xl bg-white/[0.02] border border-white/10 p-2 rounded-3xl shadow-2xl backdrop-blur-xl relative group"
         >
+          {/* A gradient hover effect spanning behind the input box */}
           <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
           <div className="relative bg-[#0A0A18] rounded-[20px] p-6 lg:p-8 border border-white/[0.05]">
@@ -79,25 +120,30 @@ export default function Home() {
               placeholder="e.g. I need a daily flour calculator for my bakery based on cake templates..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              // Allow users to submit by pressing ENTER instead of clicking the button
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
+                  e.preventDefault(); // Stop a new line from forming
                   handleGenerate();
                 }
               }}
             />
 
             <div className="flex justify-between items-end mt-4">
+              {/* Character counter (just a UI touch, no firm limit implemented) */}
               <div className="text-xs text-white/30 font-medium tracking-wider uppercase">
                 {prompt.length} characters
               </div>
 
+              {/* --- GENERATE BUTTON --- */}
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating || !prompt.trim()}
                 className="group relative px-6 py-3 bg-white text-black font-semibold rounded-xl flex items-center gap-2 overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed transition-transform hover:scale-[1.02] active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-purple-400/20 to-indigo-400/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                {/* Conditionally render a spinner if generating, or the static Sparkles icon if idling */}
                 {isGenerating ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -114,7 +160,8 @@ export default function Home() {
           </div>
         </motion.div>
 
-        {/* Error State */}
+        {/* --- ERROR DISPLAY SECTION --- */}
+        {/* AnimatePresence handles the fade in/out animation when an error is thrown */}
         <AnimatePresence>
           {error && (
             <motion.div
@@ -129,8 +176,9 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {/* Action/Preview Section */}
+        {/* --- LIVE PREVIEW & RESULTS SECTION --- */}
         <AnimatePresence>
+          {/* While the AI is generating, show a stylish glowing terminal animation */}
           {isGenerating && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -150,12 +198,15 @@ export default function Home() {
             </motion.div>
           )}
 
+          {/* When generation completes and we have the URL, display the final App viewer */}
           {appUrl && !isGenerating && (
             <motion.div
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-16 w-full max-w-4xl flex flex-col gap-6"
             >
+
+              {/* Result Header & Controls Area */}
               <div className="flex justify-between items-center px-2">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400/20 to-emerald-500/20 flex items-center justify-center border border-green-500/20">
@@ -167,10 +218,13 @@ export default function Home() {
                   </div>
                 </div>
 
+                {/* Control Buttons (Reset / Download Code / Open Full App) */}
                 <div className="flex gap-3">
                   <button onClick={() => setAppUrl(null)} className="px-4 py-2 rounded-xl border border-white/10 text-white/70 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium">
                     <RefreshCcw className="w-4 h-4" /> Reset
                   </button>
+
+                  {/* The download attribute allows saving the hosted file down to the machine */}
                   <a
                     href={appUrl}
                     download="micro-app.html"
@@ -178,6 +232,8 @@ export default function Home() {
                   >
                     <Download className="w-4 h-4" /> Code
                   </a>
+
+                  {/* Opens the standalone HTML file in a new tab for native mobile feel */}
                   <a
                     href={appUrl}
                     target="_blank"
@@ -189,7 +245,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Iframe Preview wrapper simulating a mobile layout constraint */}
+              {/* The Iframe Preview (Simulates a mobile phone screen) */}
               <div className="w-full relative bg-[#111118] border border-white/10 rounded-[40px] shadow-2xl overflow-hidden p-[10px] mx-auto focus-within:ring-2 ring-purple-500/30 transition-all max-w-[420px] h-[800px]">
                 <div className="w-full h-full bg-black rounded-[30px] overflow-hidden relative">
                   <iframe
@@ -199,6 +255,7 @@ export default function Home() {
                   />
                 </div>
               </div>
+
             </motion.div>
           )}
         </AnimatePresence>

@@ -23,6 +23,9 @@ export default function Home() {
   // State to store the URL of the generated app returned by the backend API
   const [appUrl, setAppUrl] = useState<string | null>(null);
 
+  // State to store the raw HTML of the generated app for inline streaming via srcDoc
+  const [appHtml, setAppHtml] = useState<string | null>(null);
+
   // State to display any errors (e.g., Invalid API Keys, network issues)
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +41,7 @@ export default function Home() {
     // 2. Set UI State: Show loading indicators and clear any previous apps/errors
     setIsGenerating(true);
     setAppUrl(null);
+    setAppHtml(null);
     setError(null);
 
     try {
@@ -55,8 +59,9 @@ export default function Home() {
         throw new Error(data.error || "Failed to generate app");
       }
 
-      // 5. Success: The backend returned a URL path to the successfully generated HTML file.
-      setAppUrl(data.url);
+      // 5. Success: The backend returned a URL path and raw HTML
+      setAppHtml(data.html);
+      setAppUrl(data.url || `/apps/${data.id}.html`);
     } catch (err: unknown) {
       // 6. Catch block: Display the error message in the UI so the user knows what went wrong.
       setError(err instanceof Error ? err.message : "Failed to generate app");
@@ -64,6 +69,29 @@ export default function Home() {
       // 7. Reset the loading state regardless of success or failure
       setIsGenerating(false);
     }
+  };
+
+  const handleReset = () => {
+    setAppUrl(null);
+    setAppHtml(null);
+  };
+
+  const handleDownloadCode = () => {
+    if (!appHtml) return;
+    const blob = new Blob([appHtml], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "micro-app.html";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleOpenFullApp = () => {
+    if (!appHtml) return;
+    const blob = new Blob([appHtml], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
   };
 
   /**
@@ -220,28 +248,23 @@ export default function Home() {
 
                 {/* Control Buttons (Reset / Download Code / Open Full App) */}
                 <div className="flex gap-3">
-                  <button onClick={() => setAppUrl(null)} className="px-4 py-2 rounded-xl border border-white/10 text-white/70 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium">
+                  <button onClick={handleReset} className="px-4 py-2 rounded-xl border border-white/10 text-white/70 hover:bg-white/5 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium cursor-pointer">
                     <RefreshCcw className="w-4 h-4" /> Reset
                   </button>
 
-                  {/* The download attribute allows saving the hosted file down to the machine */}
-                  <a
-                    href={appUrl}
-                    download="micro-app.html"
-                    className="px-4 py-2 rounded-xl border border-purple-500/30 text-purple-300 hover:bg-purple-500/10 hover:text-purple-200 transition-colors flex items-center gap-2 text-sm font-medium"
+                  <button
+                    onClick={handleDownloadCode}
+                    className="px-4 py-2 rounded-xl border border-purple-500/30 text-purple-300 hover:bg-purple-500/10 hover:text-purple-200 transition-colors flex items-center gap-2 text-sm font-medium cursor-pointer"
                   >
                     <Download className="w-4 h-4" /> Code
-                  </a>
+                  </button>
 
-                  {/* Opens the standalone HTML file in a new tab for native mobile feel */}
-                  <a
-                    href={appUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-6 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all flex items-center gap-2 text-sm font-bold"
+                  <button
+                    onClick={handleOpenFullApp}
+                    className="px-6 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all flex items-center gap-2 text-sm font-bold cursor-pointer"
                   >
                     Open Full App <ExternalLink className="w-4 h-4" />
-                  </a>
+                  </button>
                 </div>
               </div>
 
@@ -249,7 +272,7 @@ export default function Home() {
               <div className="w-full relative bg-[#111118] border border-white/10 rounded-[40px] shadow-2xl overflow-hidden p-[10px] mx-auto focus-within:ring-2 ring-purple-500/30 transition-all max-w-[420px] h-[800px]">
                 <div className="w-full h-full bg-black rounded-[30px] overflow-hidden relative">
                   <iframe
-                    src={appUrl}
+                    srcDoc={appHtml || ""}
                     className="w-full h-full border-none bg-white"
                     title="App Preview"
                   />

@@ -72,14 +72,19 @@ User Request: "${prompt}"`;
     const id = crypto.randomBytes(8).toString("hex");
     const filePath = path.join(appsDir, `${id}.html`);
 
-    // 7. Write the clean HTML output to the local file system inside /public/apps/
-    fs.writeFileSync(filePath, cleanHtml);
+    // 7. Write the clean HTML output to the local file system inside /public/apps/ (Optional/fallback check)
+    try {
+      fs.writeFileSync(filePath, cleanHtml);
+    } catch (fsErr) {
+      console.warn("Failed to write HTML file locally (running in read-only/ephemeral filesystem):", fsErr);
+    }
 
-    // 8. Return the URL path to the frontend so it can be previewed in the iframe
+    // 8. Return the URL path and raw HTML to the frontend
     return NextResponse.json({
       success: true,
       id,
-      url: `/apps/${id}.html`
+      url: `/apps/${id}.html`,
+      html: cleanHtml
     });
 
   } catch (error: unknown) {

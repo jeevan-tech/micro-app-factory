@@ -82,9 +82,10 @@ User Request: "${prompt}"`;
       url: `/apps/${id}.html`
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     // 9. Handle any API limits, missing keys, or text parsing errors gracefully
     console.error("API Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to generate app" }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : "Failed to generate app";
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

@@ -57,9 +57,9 @@ export default function Home() {
 
       // 5. Success: The backend returned a URL path to the successfully generated HTML file.
       setAppUrl(data.url);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // 6. Catch block: Display the error message in the UI so the user knows what went wrong.
-      setError(err.message);
+      setError(err instanceof Error ? err.message : "Failed to generate app");
     } finally {
       // 7. Reset the loading state regardless of success or failure
       setIsGenerating(false);
@@ -99,7 +99,7 @@ export default function Home() {
             </h1>
           </div>
           <p className="text-lg text-white/50 max-w-xl mx-auto font-light leading-relaxed">
-            Describe the tool your business needs. We'll build a fully functional, mobile-ready Progressive Web App in 60 seconds.
+            Describe the tool your business needs. We&apos;ll build a fully functional, mobile-ready Progressive Web App in 60 seconds.
           </p>
         </motion.div>
 
